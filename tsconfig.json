@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "tests/core/**/*.ts",
+    "tests/auth/**/*.ts",
+    "tests/simulation/**/*.ts",
+    "tests/durable/**/*.ts",
+    "tests/workflow/**/*.ts",
+    "tests/release/**/*.ts"
+  ]
+}

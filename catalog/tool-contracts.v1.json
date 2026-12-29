@@ -1,0 +1,1591 @@
+{
+  "version": 1,
+  "profile": "local-contract-review",
+  "releaseEligible": false,
+  "note": "Machine-readable design reference, not an MCP registry or permission grant. Conditional and deferred schemas are local proposals only.",
+  "tools": [
+    {
+      "name": "get_account_readiness",
+      "gate": "mock-only",
+      "purpose": "Show whether the synthetic Personal account passes readiness checks; does not authorize a call.",
+      "scope": "account:read",
+      "confirmation": "No confirmation or charge; sample account only.",
+      "retry": "A read can be repeated; its as-of state may change. An outage is not a zero balance or a terminal result.",
+      "releaseCondition": "Loopback synthetic fixture only; a real principal, scoped grant and authoritative projection are not implemented here.",
+      "errors": [
+        "NOT_FOUND",
+        "NOT_ELIGIBLE",
+        "SCOPE_REQUIRED",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "errorCodesSource": "errorSchema",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "simulation_ready",
+                  "not_eligible",
+                  "insufficient_allowance",
+                  "unavailable"
+                ]
+              },
+              "reasons": {
+                "minItems": 1,
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "SIMULATION_ONLY",
+                    "NO_PAID_ENTITLEMENT",
+                    "NO_DEDICATED_LINE",
+                    "NO_SPENDABLE_ALLOWANCE",
+                    "DEPENDENCY_UNAVAILABLE"
+                  ]
+                }
+              },
+              "canPrepare": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "availability",
+              "reasons",
+              "canPrepare"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "NOT_ELIGIBLE",
+                  "SCOPE_REQUIRED",
+                  "TEMPORARILY_UNAVAILABLE"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "correlationRef": {
+                "type": "string",
+                "pattern": "^demo-[a-f0-9]{16}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_calling_balance",
+      "gate": "mock-only",
+      "purpose": "Show remaining, reserved, pending and settled seconds in the synthetic period; spendable is not necessarily available.",
+      "scope": "account:read",
+      "confirmation": "No confirmation or charge; sample account only.",
+      "retry": "A read can be repeated; its as-of state may change. An outage is not a zero balance or a terminal result.",
+      "releaseCondition": "Loopback synthetic fixture only; a real principal, scoped grant and authoritative projection are not implemented here.",
+      "errors": [
+        "NOT_FOUND",
+        "NOT_ELIGIBLE",
+        "SCOPE_REQUIRED",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "errorCodesSource": "errorSchema",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "availableSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31536000
+              },
+              "spendableSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31536000
+              },
+              "reservedSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31536000
+              },
+              "pendingSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31536000
+              },
+              "settledSeconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 31536000
+              },
+              "periodEndsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "availableSeconds",
+              "reservedSeconds",
+              "pendingSeconds",
+              "settledSeconds",
+              "periodEndsAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "NOT_ELIGIBLE",
+                  "SCOPE_REQUIRED",
+                  "TEMPORARILY_UNAVAILABLE"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "correlationRef": {
+                "type": "string",
+                "pattern": "^demo-[a-f0-9]{16}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "prepare_call",
+      "gate": "withheld",
+      "purpose": "Create one reviewable draft containing a single factual question for a preselected, permitted recipient. No dialing or hold.",
+      "scope": "calls:prepare",
+      "confirmation": "Explicit draft intent. Human reviews exact revision on a trusted first-party page. Opening a link never authorizes.",
+      "retry": "Request key is scoped to grant and content. Replay identical draft; reject changed content under the same key.",
+      "releaseCondition": "Requires trusted selection, first-party approval, ownership and policy tests; draft and review must have zero provider and ledger effects.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE",
+        "REQUEST_CONFLICT",
+        "APPROVAL_STALE",
+        "RECIPIENT_NOT_AVAILABLE",
+        "UNSUPPORTED_PURPOSE",
+        "NOT_ELIGIBLE"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "recipientRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^sel_[A-Za-z0-9_-]{8,80}$"
+          },
+          "purpose": {
+            "type": "string",
+            "const": "one_factual_question"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 280
+          },
+          "requestedMaxSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600
+          },
+          "clientRequestId": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^req_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "required": [
+          "recipientRef",
+          "purpose",
+          "question",
+          "clientRequestId"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "proposalRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^proposal_[A-Za-z0-9_-]{8,80}$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "maskedRecipient": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "pattern": "^[\\p{L}\\p{M} .•*’-]+$"
+              },
+              "purpose": {
+                "type": "string",
+                "const": "one_factual_question"
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "maxSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3600
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "reviewUrl": {
+                "type": "string",
+                "maxLength": 160,
+                "pattern": "^\\/review\\/proposal_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "proposalRef",
+              "revision",
+              "maskedRecipient",
+              "purpose",
+              "question",
+              "maxSeconds",
+              "expiresAt",
+              "reviewUrl"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "REQUEST_CONFLICT",
+                  "APPROVAL_STALE",
+                  "RECIPIENT_NOT_AVAILABLE",
+                  "UNSUPPORTED_PURPOSE",
+                  "NOT_ELIGIBLE"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_approved_call",
+      "gate": "withheld",
+      "purpose": "Request admission of the exact previously approved draft; admission is not a completed call.",
+      "scope": "calls:start",
+      "confirmation": "Explicit user intent plus first-party single-revision approval and recipient permission. Host confirmation is supplementary.",
+      "retry": "Only replay the exact admitted request/receipt. Unknown outcome requires status; never retry by redialing.",
+      "releaseCondition": "Only after current grant, consent, native funding, at-most-once admission, recovery and safe Stop are proven together.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE",
+        "REQUEST_CONFLICT",
+        "APPROVAL_STALE",
+        "APPROVAL_REQUIRED",
+        "RECIPIENT_NOT_AVAILABLE",
+        "NOT_ELIGIBLE",
+        "INSUFFICIENT_ALLOWANCE",
+        "CALL_BUSY",
+        "CALL_OUTCOME_UNKNOWN"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "proposalRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^proposal_[A-Za-z0-9_-]{8,80}$"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "clientRequestId": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^req_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "required": [
+          "proposalRef",
+          "expectedRevision",
+          "clientRequestId"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "operationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "dispatching",
+                  "acceptance_unknown",
+                  "ringing",
+                  "connected",
+                  "stopping",
+                  "reconciling",
+                  "terminal"
+                ]
+              }
+            },
+            "required": [
+              "operationRef",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "REQUEST_CONFLICT",
+                  "APPROVAL_STALE",
+                  "APPROVAL_REQUIRED",
+                  "RECIPIENT_NOT_AVAILABLE",
+                  "NOT_ELIGIBLE",
+                  "INSUFFICIENT_ALLOWANCE",
+                  "CALL_BUSY",
+                  "CALL_OUTCOME_UNKNOWN"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_call_status",
+      "gate": "withheld",
+      "purpose": "Read the observed state of exactly one owned operation; queued does not mean answered.",
+      "scope": "calls:read",
+      "confirmation": "No action confirmation. Authenticate and recheck ownership and consent on every protected read.",
+      "retry": "A read can be repeated; its as-of state may change. An outage is not a zero balance or a terminal result.",
+      "releaseCondition": "Owner isolation and event-based, bounded status projection including ambiguous acceptance and settlement.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "operationRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "required": [
+          "operationRef"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "dispatching",
+                  "acceptance_unknown",
+                  "ringing",
+                  "connected",
+                  "stopping",
+                  "reconciling",
+                  "terminal"
+                ]
+              },
+              "canCancel": {
+                "type": "boolean"
+              },
+              "resultAvailable": {
+                "type": "boolean"
+              },
+              "settlementState": {
+                "type": "string",
+                "enum": [
+                  "not_reserved",
+                  "reserved",
+                  "pending",
+                  "settled",
+                  "released",
+                  "unknown"
+                ]
+              },
+              "suggestedPollSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            },
+            "required": [
+              "state",
+              "canCancel",
+              "resultAvailable",
+              "settlementState"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "cancel_call",
+      "gate": "withheld",
+      "purpose": "Request Stop for this exact operation. Stop requested does not mean the call has already ended.",
+      "scope": "calls:stop",
+      "confirmation": "Explicit Stop for the identified call; preserve a separately authorized first-party stop path.",
+      "retry": "Replay exact command for the exact operation/revision; terminal is a no-op. Never apply to a later call.",
+      "releaseCondition": "Queued and active stop plus admission races, delayed termination and eventual settlement must qualify.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE",
+        "REQUEST_CONFLICT",
+        "APPROVAL_STALE",
+        "CALL_OUTCOME_UNKNOWN"
+      ],
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "operationRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "clientRequestId": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^req_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "required": [
+          "operationRef",
+          "expectedRevision",
+          "clientRequestId"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "stop_requested",
+                  "already_terminal"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "dispatching",
+                  "acceptance_unknown",
+                  "ringing",
+                  "connected",
+                  "stopping",
+                  "reconciling",
+                  "terminal"
+                ]
+              }
+            },
+            "required": [
+              "outcome",
+              "state"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "REQUEST_CONFLICT",
+                  "APPROVAL_STALE",
+                  "CALL_OUTCOME_UNKNOWN"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_call_result",
+      "gate": "withheld",
+      "purpose": "Read a short redacted answer only when evidence is bound to the same operation. Return a bounded status otherwise.",
+      "scope": "calls:read",
+      "confirmation": "No action confirmation. Authenticate and recheck ownership and consent on every protected read.",
+      "retry": "A read can be repeated; its as-of state may change. An outage is not a zero balance or a terminal result.",
+      "releaseCondition": "Qualify owner-scoped, redacted result projection with contradictory or absent evidence withholding the summary.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "operationRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "required": [
+          "operationRef"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "settlementState": {
+                    "type": "string",
+                    "enum": [
+                      "not_reserved",
+                      "reserved",
+                      "pending",
+                      "settled",
+                      "released",
+                      "unknown"
+                    ]
+                  },
+                  "resultStatus": {
+                    "type": "string",
+                    "const": "confirmed_answer"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 280
+                  }
+                },
+                "required": [
+                  "settlementState",
+                  "resultStatus",
+                  "summary"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "settlementState": {
+                    "type": "string",
+                    "enum": [
+                      "not_reserved",
+                      "reserved",
+                      "pending",
+                      "settled",
+                      "released",
+                      "unknown"
+                    ]
+                  },
+                  "resultStatus": {
+                    "type": "string",
+                    "enum": [
+                      "no_answer",
+                      "pending",
+                      "failed",
+                      "insufficient_evidence",
+                      "withheld"
+                    ]
+                  }
+                },
+                "required": [
+                  "settlementState",
+                  "resultStatus"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_recent_calls",
+      "gate": "deferred",
+      "purpose": "Page through the owner’s recent operations as masked summaries. No lookup by telephone number.",
+      "scope": "calls:read",
+      "confirmation": "No action confirmation. Authenticate and recheck ownership and consent on every protected read.",
+      "retry": "Retry an identical read; never fall back to a broader history if the cursor is invalid.",
+      "releaseCondition": "Review history privacy, cursor isolation and expiry, deletion and tie-stable ordering before registration.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE",
+        "INVALID_CURSOR"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 10,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^cursor_[A-Za-z0-9_-]{8,80}$"
+          }
+        },
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "calls": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "operationRef": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+                    },
+                    "time": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "queued",
+                        "dispatching",
+                        "acceptance_unknown",
+                        "ringing",
+                        "connected",
+                        "stopping",
+                        "reconciling",
+                        "terminal"
+                      ]
+                    },
+                    "maskedLabel": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48,
+                      "pattern": "^[\\p{L}\\p{M} .•*’-]+$"
+                    }
+                  },
+                  "required": [
+                    "operationRef",
+                    "time",
+                    "state",
+                    "maskedLabel"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "nextCursor": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^cursor_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "calls"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "INVALID_CURSOR"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_permitted_transcript",
+      "gate": "deferred",
+      "purpose": "Read a bounded redacted portion of already retained speech only if separate permission and current retention allow it.",
+      "scope": "calls:transcript",
+      "confirmation": "Separate, specific grant and retained consent for this operation. Does not request recording or media access.",
+      "retry": "Recheck permission, deletion and retention per page. Prior successful access confers no continued right.",
+      "releaseCondition": "Unavailable unless separately qualified for privacy, permission, retention, deletion and jurisdiction. No recording, audio or media links.",
+      "errors": [
+        "REAUTH_REQUIRED",
+        "SCOPE_REQUIRED",
+        "NOT_FOUND",
+        "RATE_LIMITED",
+        "TEMPORARILY_UNAVAILABLE",
+        "INVALID_CURSOR"
+      ],
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "errorCodesSource": "errors",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "operationRef": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^op_[A-Za-z0-9_-]{8,80}$"
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 96,
+            "pattern": "^cursor_[A-Za-z0-9_-]{8,80}$"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          }
+        },
+        "required": [
+          "operationRef"
+        ],
+        "additionalProperties": false
+      },
+      "successSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "availability": {
+                    "type": "string",
+                    "const": "available"
+                  },
+                  "segments": {
+                    "maxItems": 25,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "caller",
+                            "recipient",
+                            "unknown"
+                          ]
+                        },
+                        "offsetSeconds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "redactedText": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 280
+                        }
+                      },
+                      "required": [
+                        "role",
+                        "offsetSeconds",
+                        "redactedText"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "nextCursor": {
+                    "type": "string",
+                    "maxLength": 96,
+                    "pattern": "^cursor_[A-Za-z0-9_-]{8,80}$"
+                  }
+                },
+                "required": [
+                  "availability",
+                  "segments"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "availability": {
+                    "type": "string",
+                    "enum": [
+                      "withheld",
+                      "not_retained",
+                      "expired"
+                    ]
+                  }
+                },
+                "required": [
+                  "availability"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "asOf",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "errorSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "mode": {
+            "type": "string",
+            "const": "simulation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "REAUTH_REQUIRED",
+                  "SCOPE_REQUIRED",
+                  "NOT_FOUND",
+                  "RATE_LIMITED",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "INVALID_CURSOR"
+                ]
+              },
+              "retryable": {
+                "type": "boolean"
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "correlationRef": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^err_[A-Za-z0-9_-]{8,80}$"
+              }
+            },
+            "required": [
+              "code",
+              "retryable",
+              "message",
+              "correlationRef"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "mode",
+          "error"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

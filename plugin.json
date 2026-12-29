@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "callaroo-mcp-local",
+  "version": "1.0.0",
+  "description": "Local-only Callaroo MCP simulation. Fictional data and no actual callers, accounts or billing. Not eligible for public submission.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Callaroo Local Demo",
+        "shortDescription": "Fictional call simulation",
+        "longDescription": "Local developer fixture only. The packaged manifest connects to the two-read unauthenticated synthetic localhost server. An explicitly separate opt-in fixture exercises the call workflow using fictional data. No actual telephone calls or paid usage."
+      }
+    }
+  }
+}

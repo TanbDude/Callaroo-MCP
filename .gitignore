@@ -1,0 +1,44 @@
+# Local dependencies, build reports and generated output
+node_modules/
+/dist/
+/coverage/
+*.log
+.DS_Store
+
+# Local-only credentials and tooling config. Never force-add these.
+.env
+.env.*
+!/.env.example
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+/.local/
+/private-notes/
+
+# Private research/handoff inputs, not public adapter artifacts
+/plan.md
+/plan-resch.md
+/CALLAROO_OPENAI_PLUGIN_EXTERNAL_RESEARCH.md
+/CALLAROO_CHATGPT_PLUGIN_REPOSITORY_AUDIT_AND_IMPLEMENTATION_PLAN.md
+/CALLAROO_MCP_*PLAN*.md
+/CALLAROO_MCP_*RESEARCH*.md
+/AGENT_WORK_REPORT.md
+/LOCAL_SETUP_REPORT.md
+/IMPLEMENTATION_REPORT.md
+/CONTRACTS_AND_PACKAGE_REPORT.md
+
+# Local telemetry and recordings (including state written outside .local/).
+*.db
+*.sqlite
+*.sqlite3
+*-wal
+*-shm
+*-journal
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.webm

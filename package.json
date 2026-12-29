@@ -1,0 +1,53 @@
+{
+  "name": "callaroo-mcp",
+  "version": "1.0.0",
+  "description": "Standalone local Callaroo MCP simulation; no real calls or public submission.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "npm run build && node dist/src/cli.js",
+    "test": "npm run build && node --test dist/tests/core/*.test.js dist/tests/auth/*.test.js dist/tests/simulation/*.test.js dist/tests/durable/*.test.js dist/tests/workflow/*.test.js dist/tests/release/*.test.js catalog/*.test.ts",
+    "typecheck:catalog": "tsc --ignoreConfig --noEmit --strict --allowImportingTsExtensions --module nodenext --target es2022 --types node --skipLibCheck catalog/*.ts",
+    "test:core": "npm run build && node --test dist/tests/core/*.test.js",
+    "test:catalog": "npm run build && node --test catalog/*.test.ts",
+    "test:auth": "npm run build && node --test dist/tests/auth/*.test.js",
+    "test:simulation": "npm run build && node --test dist/tests/simulation/*.test.js",
+    "test:durable": "npm run build && node --test dist/tests/durable/*.test.js",
+    "test:workflow": "npm run build && node --test dist/tests/workflow/*.test.js",
+    "test:release": "npm run build && node --test dist/tests/release/*.test.js catalog/workflow-parity.test.ts",
+    "demo:workflow": "npm run build && node dist/src/workflow/cli.js",
+    "review:source": "npm run build && node dist/src/release/source-review.js",
+    "review:host": "node src/release/host-review.ts",
+    "review:clean": "npm run build && node dist/src/release/clean-review.js",
+    "doctor": "node scripts/maintain.mjs doctor",
+    "deps:inventory": "node scripts/maintain.mjs inventory",
+    "lint": "tsc --noEmit --noFallthroughCasesInSwitch --allowUnreachableCode false --allowUnusedLabels false -p tsconfig.json",
+    "format:check": "node scripts/maintain.mjs format",
+    "ci:local": "npm run doctor && npm run lint && npm run format:check && npm run typecheck && npm run typecheck:catalog && npm test && npm run review:host && node catalog/preflight.ts",
+    "review:archive:build": "npm run build && node dist/src/release/local-archive.js build",
+    "review:archive:inspect": "npm run build && node dist/src/release/local-archive.js inspect"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.3",
+    "@modelcontextprotocol/server": "2.6.0",
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/inspector": "2.21.0",
+    "@types/node": "24.19.5",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "files": [],
+  "engines": {
+    "node": "24.24.0",
+    "npm": "11.21.3"
+  },
+  "packageManager": "npm@11.21.3"
+}
