@@ -32,7 +32,7 @@ test('current source review admits only local manifest pair and preserves privat
  const r=await fixture();t.after(()=>rm(r,{recursive:true,force:true}));
  for(const p of ['plan.md','.env','private-audit-DO-NOT-PUBLISH.md'])await writeFile(join(r,p),'fictional private canary');
  const good=await createReview(r),stage=join(r,'.local',good.folder,'source');
- assert.equal(good.format,4);assert.equal((await verifyReview(r,good.folder,good.sha256)).historical,false);
+ assert.equal(good.format,5);assert.equal((await verifyReview(r,good.folder,good.sha256)).historical,false);
  assert.ok(!(await readFile(join(r,'.local',good.folder,'MANIFEST.json'),'utf8')).includes('private-audit'));
  assert.equal((await stat(join(stage,'plugin.json'))).mode&0o777,0o600);
  await chmod(join(stage,'mcp.json'),0o644);await assert.rejects(verifyReview(r,good.folder,good.sha256));await chmod(join(stage,'mcp.json'),0o600);

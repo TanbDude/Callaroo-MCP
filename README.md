@@ -86,3 +86,7 @@ Connect the **private** service only in a later authorized phase: actual identit
 Never run raw npm pack or archive the working tree. Optional npm pack content is disabled with an empty files list, and the local app has no npm import or binary entry point. Npm can still include mandatory metadata such as package.json and README; use the guarded source-review route for source, or the [two-manifest local ZIP](docs/LOCAL_MANIFEST_ARCHIVE.md) for inspecting the local fixture; neither is a public release.
 
 **Distribution:** This is source for the local simulator, not an npm release, a hosted service or a ChatGPT listing. The package is marked `private: true` to prevent npm publication and `UNLICENSED`; no open-source license is included. See [dependency notices](docs/DEPENDENCIES.md) for third-party packages.
+
+## Optional authenticated reads
+
+The demo and its manifests are unchanged. A separate [authenticated read adapter](docs/AUTHENTICATED_READS.md) can be explicitly embedded by a trusted host. It has no endpoint or credentials by default, no simulated fallback, and no calling tools.
