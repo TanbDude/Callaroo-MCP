@@ -119,7 +119,7 @@ test("authenticated projection distinguishes unknown, zero, expired; never inven
     ["expired","paid",0,true],["expired","trial",null,true],["expired","trial",1,false],
     ["current","paid",-1,false],["current","unknown",0,false],["current","paid",601,false],
     ["current","paid",Infinity,false],["current","paid",0.5,false],
-  ] as const) assert.equal(!!project("get_calling_balance",{...balance,data:{...balance.data,state,source,spendableSeconds:spendable}}),positive);
+  ] as const) assert.equal(!!project("get_calling_balance",{...balance,data:{...balance.data,state,source,endsAt:state==="expired"?time:"2026-02-01T00:00:00Z",spendableSeconds:spendable}}),positive);
   assert.ok(project("get_calling_balance",{schemaVersion:1,asOf:time,data:{state:"no_period",source:"none"}}));
   assert.equal(project("get_account_readiness",{...ready,data:{...ready.data,connectorCanCall:true}}),null);
   assert.equal(project("get_account_readiness",{...ready,data:{...ready.data,state:"not_ready"}}),null);
@@ -157,4 +157,19 @@ test("2025 stateless initialization, discovery and both read/error paths use act
   assert.deepEqual((await ok.json() as any).result.structuredContent,balance);
   assert.equal((await legacy("tools/call",{name:"get_account_readiness",arguments:{}})).status,403);
   assert.equal((await legacy("subscriptions/listen",{})).status,400);
+});
+
+test("period state must agree with snapshot timestamp at full UTC precision, or the wire fails closed",async () => {
+  const shape=(state:"current"|"expired",asOf:string,endsAt:string)=>({...balance,asOf,data:{...balance.data,state,endsAt,spendableSeconds:0}} as Projection);
+  for (const [state,asOf,end,valid] of [
+    ["current","2026-01-01T00:00Z",time,false],["expired",time,time,true],
+    ["current","2026-01-01T00:00:00.0000001Z","2026-01-01T00:00:00.0000002Z",true],
+    ["current","2026-01-01T00:00:00.0000002Z","2026-01-01T00:00:00.0000001Z",false],
+    ["expired","2026-01-01T00:00:00.0001Z","2026-01-01T00:00:00.00010Z",true],
+    ["expired","2026-01-01T00:00:00.0001Z","2026-01-01T00:00:00.00011Z",true],
+  ] as const) assert.equal(!!project("get_calling_balance",shape(state,asOf,end)),valid);
+  for(const value of [shape("current",time,time),shape("current",time,"2025-12-31T23:59:59.999999Z")]) {
+    const r=await fixture({read:async()=>({ok:true,value})}).adapter.fetch(call("get_calling_balance"));
+    assert.equal(r.status,503);assert.ok(!(await r.text()).includes("spendableSeconds"));
+  }
 });

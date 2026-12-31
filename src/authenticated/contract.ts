@@ -34,10 +34,23 @@ export interface AdapterOptions<H extends object> {
   authenticate(input: { bearer: string; resource: string; signal: AbortSignal }): Promise<H | null>;
   read(input: { handle: H; tool: Tool; scope: Scope; signal: AbortSignal }): Promise<ReadResult>;
 }
+// The schema permits UTC minute/second precision and bounded fractional seconds.
+// Compare all declared digits, not Date.parse()'s lossy millisecond truncation.
+function utcKey(value: string): string {
+  const [whole,fraction = ""] = value.slice(0,-1).split(".");
+  const seconds = whole!.length === 16 ? whole + ":00" : whole!;
+  return seconds + "." + fraction.padEnd(16,"0");
+}
 export function project(tool: Tool, value: unknown): Projection | null {
   if (tool === "get_account_readiness") return readiness.safeParse(value).data ?? null;
   const result = balance.safeParse(value).data;
-  if (!result || (result.data.state !== "no_period" && result.data.spendableSeconds !== null &&
-    result.data.spendableSeconds > result.data.availableSeconds)) return null;
+  if (!result) return null;
+  if (result.data.state !== "no_period") {
+    const {state,endsAt,spendableSeconds,availableSeconds} = result.data;
+    // Expired describes release-time state: the period may have ended after the snapshot
+    // was acquired. It can never carry positive spendable allowance.
+    if (state === "current" && utcKey(endsAt) <= utcKey(result.asOf)) return null;
+    if (spendableSeconds !== null && spendableSeconds > availableSeconds) return null;
+  }
   return result;
 }
