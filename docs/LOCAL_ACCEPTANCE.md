@@ -52,7 +52,7 @@ It is not a host connection test. Current official public packaging rules requir
 - [Agent Plugins 1.0.0 plugin schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
 - [Agent Plugins 1.0.0 MCP schema](https://agent-plugins.org/schemas/1.0.0/mcp.schema.json)
 
-The current format-4 source manifest adds the loopback account transport and tests, workflow presentation and tests, guarded local archive and its guide/tests, and maintenance files (CONTRIBUTING, SECURITY, dependency notes, the comment-only environment example, and the offline checks/tests). Formats 1, 2 and 3 remain verifiable only as historical snapshots against their original exact allowlists and digests; use format 4 for current clean reproduction.
+The historical format-4 source manifest adds the loopback account transport and tests, workflow presentation and tests, guarded local archive and its guide/tests, and maintenance files (CONTRIBUTING, SECURITY, dependency notes, the comment-only environment example, and the offline checks/tests). Formats 1, 2 and 3 remain verifiable only as historical snapshots against their original exact allowlists and digests; Format 5 adds only the separately configured authenticated read adapter, contract, documentation, and tests. Formats 1–4 keep their historical verification rules; use format 5 for current clean reproduction.
 To rerun a **current** pinned local snapshot independently without registry/network installation:
 ```sh
 npm run review:clean -- <folder-id> <manifest-sha256>

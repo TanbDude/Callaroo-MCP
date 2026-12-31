@@ -18,7 +18,7 @@ async function inventory(root:string):Promise<Inventory>{
  }}await walk(root);return {files,links,bytes,digest:hash.digest('hex')};
 }
 export async function cleanReview(root:string,id:string,digest:string){
- const receipt=await verifyReview(root,id,digest);assert.equal(receipt.format,4,'historical source snapshots need their own previous source review');
+ const receipt=await verifyReview(root,id,digest);assert.equal(receipt.format,5,'historical source snapshots need their own previous source review');
  const pinned=join(root,'.local',id,'source'),version=(await readFile(join(pinned,'.nvmrc'),'utf8')).trim();assert.equal(process.versions.node,version,'Use the pinned Node version before reproducing');
  const work=await mkdtemp(join(await realpath(tmpdir()),'callaroo-clean-review-'));
  try{
@@ -34,6 +34,8 @@ export async function cleanReview(root:string,id:string,digest:string){
   for(const script of ['typecheck','typecheck:catalog'] as const)await run(npm,['run',script]);
   for(const script of ['doctor','lint','format:check'])await run(npm,['run',script]);
   const result=await run(npm,['test']);const count=Number(result.stdout.match(/(?:^|\n)ℹ tests ([0-9]+)\n/)?.[1]);
+  assert.ok(result.stdout.includes('real HTTP SDK discovery has exactly the two scoped read-only descriptors'),
+    'authenticated adapter wire test omitted from current review');
   assert.ok(Number.isInteger(count)&&count>=106,'unexpected test count');assert.ok(result.stdout.includes('ℹ pass '+count+'\n'));
   for(const n of ['fail','cancelled','skipped','todo'])assert.ok(result.stdout.includes('ℹ '+n+' 0\n'),'incomplete local suite');
   const catalog=JSON.parse((await run(process.execPath,['catalog/preflight.ts'])).stdout);assert.equal(catalog.releaseEligible,false);

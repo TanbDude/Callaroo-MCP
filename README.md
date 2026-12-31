@@ -70,7 +70,7 @@ npm run review:clean -- <folder-id> <manifest-sha256>
 
 ### What a successful local test proves
 
-The pinned Inspector and this demo speak MCP revision `2026-07-28` (modern, per-request version). A client starting with the legacy `2025-11-25` initialization handshake is deliberately refused and told which revision is supported. The fixture does not silently downgrade. A passing Inspector run does **not** show that ChatGPT, Codex, or any particular host has negotiated this revision or linked an account.
+The pinned Inspector and the default simulator speak MCP revision `2026-07-28` (modern, per-request version). A client starting with the legacy `2025-11-25` initialization handshake is deliberately refused and told which revision is supported. The default fixture does not silently downgrade. The separate opt-in authenticated adapter supports both the 2025 stateless handshake and the 2026 per-request protocol. A passing Inspector run does **not** show that ChatGPT, Codex, or any particular host has negotiated this revision or linked an account.
 
 ### Connecting a future staging server to ChatGPT
 
@@ -86,3 +86,7 @@ Connect the **private** service only in a later authorized phase: actual identit
 Never run raw npm pack or archive the working tree. Optional npm pack content is disabled with an empty files list, and the local app has no npm import or binary entry point. Npm can still include mandatory metadata such as package.json and README; use the guarded source-review route for source, or the [two-manifest local ZIP](docs/LOCAL_MANIFEST_ARCHIVE.md) for inspecting the local fixture; neither is a public release.
 
 **Distribution:** This is source for the local simulator, not an npm release, a hosted service or a ChatGPT listing. The package is marked `private: true` to prevent npm publication and `UNLICENSED`; no open-source license is included. See [dependency notices](docs/DEPENDENCIES.md) for third-party packages.
+
+## Optional authenticated reads
+
+The demo and its manifests are unchanged. A separate [authenticated read adapter](docs/AUTHENTICATED_READS.md) can be explicitly embedded by a trusted host. It has no endpoint or credentials by default, no simulated fallback, and no calling tools.
