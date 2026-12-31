@@ -70,7 +70,7 @@ npm run review:clean -- <folder-id> <manifest-sha256>
 
 ### What a successful local test proves
 
-The pinned Inspector and this demo speak MCP revision `2026-07-28` (modern, per-request version). A client starting with the legacy `2025-11-25` initialization handshake is deliberately refused and told which revision is supported. The fixture does not silently downgrade. A passing Inspector run does **not** show that ChatGPT, Codex, or any particular host has negotiated this revision or linked an account.
+The pinned Inspector and the default simulator speak MCP revision `2026-07-28` (modern, per-request version). A client starting with the legacy `2025-11-25` initialization handshake is deliberately refused and told which revision is supported. The default fixture does not silently downgrade. The separate opt-in authenticated adapter supports both the 2025 stateless handshake and the 2026 per-request protocol. A passing Inspector run does **not** show that ChatGPT, Codex, or any particular host has negotiated this revision or linked an account.
 
 ### Connecting a future staging server to ChatGPT
 
